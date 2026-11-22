@@ -1,5 +1,5 @@
-import { HomeScreen } from "@/src/features/home/presentation/HomeScreen";
+import { Redirect } from "expo-router";
 
 export default function TabOneRoute() {
-  return <HomeScreen />;
+  return <Redirect href="/login" />;
 }

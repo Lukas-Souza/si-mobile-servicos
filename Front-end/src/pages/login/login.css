@@ -1,0 +1,7 @@
+.contender{
+    justify-content: center;
+    align-items: center;
+}
+.generalContender{
+    display: flex;
+}

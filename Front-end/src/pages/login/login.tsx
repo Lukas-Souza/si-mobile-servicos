@@ -8,7 +8,9 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
+import { sendRequestFromBack } from "./login";
 export default () => {
   const [password, setPassWord] = useState("");
   const [email, setEmail] = useState("");
@@ -16,6 +18,7 @@ export default () => {
     <SafeAreaView>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
+        id="generalContender"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <View id="contender">
@@ -37,6 +40,31 @@ export default () => {
               secureTextEntry
             />
           </View>
+          <Text>Esqueceu a senha?</Text>
+          <Pressable
+            onPress={() => {
+              try {
+                sendRequestFromBack(password, email);
+              } catch (error) {
+                console.log(error);
+              }
+            }}
+          >
+            Entrar
+          </Pressable>
+
+          <Text>ou</Text>
+          <Pressable
+            onPress={() => {
+              try {
+                sendRequestFromBack(password, email);
+              } catch (error) {
+                console.log(error);
+              }
+            }}
+          >
+            Cadastra-se
+          </Pressable>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
