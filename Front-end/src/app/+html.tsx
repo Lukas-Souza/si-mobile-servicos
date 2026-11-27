@@ -32,11 +32,37 @@ export default function Root({ children }: { children: ReactNode }) {
 }
 
 const responsiveBackground = `
-body {
-  background-color: #fff;
+* {
+  box-sizing: border-box;
 }
-@media (prefers-color-scheme: dark) {
-  body {
-    background-color: #000;
-  }
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+}
+
+body {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  background: #f8f9fa;
+  color: #212529;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 100vh;
+}
+
+#root > div {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  min-height: 100vh;
 }`;
