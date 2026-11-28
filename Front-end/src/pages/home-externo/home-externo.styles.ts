@@ -42,6 +42,7 @@ export const styles = StyleSheet.create({
     width: "100%",
     padding: 24,
     backgroundColor: colors.background,
+    height: 10000
   },
   heading: {
     marginBottom: 24,

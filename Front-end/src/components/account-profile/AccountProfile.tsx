@@ -87,6 +87,22 @@ export default function AccountProfile() {
       <Text style={styles.subtitle}>
         {user?.role === "COURIER" ? "Entregador" : "Atendente"} · {user?.email}
       </Text>
+      {user?.role === "COURIER" && (
+        <View style={styles.uuidContainer}>
+          <Text style={styles.label}>UUID do entregador</Text>
+          <Text
+            accessibilityLabel="UUID da conta do entregador"
+            selectable
+            style={styles.uuidValue}
+          >
+            {user.id}
+          </Text>
+          <Text style={styles.uuidHint}>
+            Toque e segure o código para copiá-lo e compartilhar com a
+            secretaria.
+          </Text>
+        </View>
+      )}
 
       <Text style={styles.label}>Nome</Text>
       <TextInput
@@ -177,6 +193,21 @@ const styles = {
   title: { color: colors.text, fontSize: 20, fontWeight: "700" as const },
   subtitle: { marginBottom: 8, color: colors.muted, fontSize: 14 },
   label: { color: colors.text, fontSize: 14, fontWeight: "600" as const },
+  uuidContainer: {
+    gap: 6,
+    marginBottom: 8,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    backgroundColor: colors.background,
+  },
+  uuidValue: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: "700" as const,
+  },
+  uuidHint: { color: colors.muted, fontSize: 12 },
   input: {
     minHeight: 46,
     paddingHorizontal: 12,

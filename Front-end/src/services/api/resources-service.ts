@@ -14,10 +14,11 @@ import type {
 
 function createCrudService<Entity, CreateInput, UpdateInput>(
   resource: string,
-  envelope: string,
+  listEnvelope: string,
+  entityEnvelope: string,
 ) {
   const unwrap = (response: Record<string, Entity>) => {
-    const entity = response?.[envelope];
+    const entity = response?.[entityEnvelope];
     if (entity === undefined || entity === null) {
       throw new Error(`A resposta de ${resource} não corresponde ao contrato.`);
     }
@@ -28,7 +29,7 @@ function createCrudService<Entity, CreateInput, UpdateInput>(
       const response = await apiRequest<Record<string, Entity[]>>(
         `/${resource}`,
       );
-      const entities = response?.[envelope];
+      const entities = response?.[listEnvelope];
       if (!Array.isArray(entities)) {
         throw new Error(`A lista de ${resource} não corresponde ao contrato.`);
       }
@@ -61,13 +62,13 @@ export const customersService = createCrudService<
   Customer,
   CustomerInput,
   Partial<CustomerInput>
->("customers", "customer");
+>("customers", "customers", "customer");
 
 export const productsService = createCrudService<
   Product,
   ProductInput,
   Partial<ProductInput>
->("products", "product");
+>("products", "products", "product");
 
 export const ordersService = {
   list: async () => {

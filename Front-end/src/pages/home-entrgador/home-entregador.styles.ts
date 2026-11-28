@@ -23,7 +23,7 @@ export const styles = StyleSheet.create({
     flexGrow: 1,
     width: "100%",
     padding: 24,
-    height: 1100
+    height: 11000
 
   },
   heading: {
