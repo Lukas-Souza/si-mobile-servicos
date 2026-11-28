@@ -44,6 +44,7 @@ export default function DeliveryTable() {
     null,
   );
   const [failureNote, setFailureNote] = useState("");
+  const [statusChangeBusy, setStatusChangeBusy] = useState(false);
   const [statusChangeError, setStatusChangeError] = useState<string | null>(
     null,
   );
@@ -54,6 +55,12 @@ export default function DeliveryTable() {
   const selectedDelivery = deliveries.find(
     (delivery) => delivery.id === selectedDeliveryId,
   );
+  const allowedStatuses: DeliveryStatus[] =
+    selectedDelivery?.status === "Pendente"
+      ? ["Em andamento", "Falhou"]
+      : selectedDelivery?.status === "Em andamento"
+        ? ["Entregue", "Falhou"]
+        : [];
 
   const filteredDeliveries = deliveries.filter((delivery) => {
     const searchableFields =
@@ -96,6 +103,7 @@ export default function DeliveryTable() {
     }
 
     setStatusChangeError(null);
+    setStatusChangeBusy(true);
     try {
       await changeDeliveryStatus(
         selectedDeliveryId,
@@ -110,6 +118,8 @@ export default function DeliveryTable() {
           ? error.message
           : "Não foi possível atualizar o status.",
       );
+    } finally {
+      setStatusChangeBusy(false);
     }
   };
 
@@ -215,48 +225,49 @@ export default function DeliveryTable() {
       </View>
 
       <View>
-         <View style={styles.card}>
-            <Text style={styles.cardTitle}>Resultado</Text>
-         
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator
-          style={styles.tableScroll}
-        >
-          <View >
-            <View style={[styles.row, styles.headerRow]}>
-              <Text style={[styles.headerCell, styles.idCell]}>Código</Text>
-              <Text style={[styles.headerCell, styles.destinationCell]}>
-                Destino
-              </Text>
-              <Text style={[styles.headerCell, styles.dateCell]}>Data</Text>
-              <Text style={[styles.headerCell, styles.statusCell]}>Status</Text>
-            </View>
-            {deliveriesLoading ? (
-              <Text style={styles.emptyText}>Carregando entregas...</Text>
-            ) : paginatedDeliveries.length > 0 ? (
-              paginatedDeliveries.map((delivery) => (
-                <DeliveryRow
-                  key={delivery.id}
-                  delivery={delivery}
-                  selected={selectedDeliveryId === delivery.id}
-                  onSelect={setSelectedDeliveryId}
-                />
-              ))
-            ) : (
-              <Text style={styles.emptyText}>Nenhuma entrega encontrada.</Text>
-            )}
-          </View>
-        </ScrollView>
-
-          </View>
         <View style={styles.card}>
-          
+          <Text style={styles.cardTitle}>Resultado</Text>
 
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator
+            style={styles.tableScroll}
+          >
+            <View>
+              <View style={[styles.row, styles.headerRow]}>
+                <Text style={[styles.headerCell, styles.idCell]}>Código</Text>
+                <Text style={[styles.headerCell, styles.destinationCell]}>
+                  Destino
+                </Text>
+                <Text style={[styles.headerCell, styles.dateCell]}>Data</Text>
+                <Text style={[styles.headerCell, styles.statusCell]}>
+                  Status
+                </Text>
+              </View>
+              {deliveriesLoading ? (
+                <Text style={styles.emptyText}>Carregando entregas...</Text>
+              ) : paginatedDeliveries.length > 0 ? (
+                paginatedDeliveries.map((delivery) => (
+                  <DeliveryRow
+                    key={delivery.id}
+                    delivery={delivery}
+                    selected={selectedDeliveryId === delivery.id}
+                    onSelect={setSelectedDeliveryId}
+                  />
+                ))
+              ) : (
+                <Text style={styles.emptyText}>
+                  Nenhuma entrega encontrada.
+                </Text>
+              )}
+            </View>
+          </ScrollView>
+        </View>
+        <View style={styles.card}>
           <View style={styles.paginationControls}>
-<Text style={styles.resultCount}>
-            {filteredDeliveries.length} entrega(s) encontrada(s)
-          </Text>
+            <Text style={styles.resultCount}>
+              {filteredDeliveries.length} entrega(s) encontrada(s)
+            </Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Página anterior"
@@ -284,10 +295,9 @@ export default function DeliveryTable() {
             >
               <Text style={styles.pageButtonText}>Próxima</Text>
             </Pressable>
-          </View >
           </View>
         </View>
-
+      </View>
 
       <View style={styles.statusActionRow}>
         <Text style={styles.selectionHint}>
@@ -298,11 +308,12 @@ export default function DeliveryTable() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Alterar status da entrega selecionada"
-          disabled={selectedDeliveryId === null}
+          disabled={selectedDeliveryId === null || allowedStatuses.length === 0}
           onPress={openStatusModal}
           style={[
             styles.statusActionButton,
-            selectedDeliveryId === null && styles.disabledStatusActionButton,
+            (selectedDeliveryId === null || allowedStatuses.length === 0) &&
+              styles.disabledStatusActionButton,
           ]}
         >
           <Text style={styles.statusActionButtonText}>Alterar Status</Text>
@@ -323,38 +334,34 @@ export default function DeliveryTable() {
               {selectedDelivery?.status ?? "desconhecido"}. Para qual status
               deseja transferi-la?
             </Text>
-            {statusOptions
-              .filter((status) => status !== selectedDelivery?.status)
-              .map((status) => {
-                const isSelected = selectedStatus === status;
+            {allowedStatuses.map((status) => {
+              const isSelected = selectedStatus === status;
 
-                return (
-                  <Pressable
-                    key={status}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: isSelected }}
-                    onPress={() => setSelectedStatus(status)}
+              return (
+                <Pressable
+                  key={status}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isSelected }}
+                  onPress={() => setSelectedStatus(status)}
+                  style={[
+                    styles.statusOption,
+                    isSelected && styles.selectedStatusOption,
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.statusOption,
-                      isSelected && styles.selectedStatusOption,
+                      styles.statusOptionText,
+                      isSelected && styles.selectedStatusOptionText,
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.statusOptionText,
-                        isSelected && styles.selectedStatusOptionText,
-                      ]}
-                    >
-                      {status}
-                    </Text>
-                    {isSelected && (
-                      <Text style={styles.selectedStatusBadge}>
-                        Selecionado
-                      </Text>
-                    )}
-                  </Pressable>
-                );
-              })}
+                    {status}
+                  </Text>
+                  {isSelected && (
+                    <Text style={styles.selectedStatusBadge}>Selecionado</Text>
+                  )}
+                </Pressable>
+              );
+            })}
             {selectedStatus === "Falhou" && (
               <TextInput
                 accessibilityLabel="Motivo da falha na entrega"
@@ -373,6 +380,7 @@ export default function DeliveryTable() {
             <View style={styles.modalActions}>
               <Pressable
                 accessibilityRole="button"
+                disabled={statusChangeBusy}
                 onPress={closeStatusModal}
                 style={[styles.modalButton, styles.cancelButton]}
               >
@@ -381,6 +389,7 @@ export default function DeliveryTable() {
               <Pressable
                 accessibilityRole="button"
                 disabled={
+                  statusChangeBusy ||
                   selectedStatus === null ||
                   (selectedStatus === "Falhou" && !failureNote.trim())
                 }

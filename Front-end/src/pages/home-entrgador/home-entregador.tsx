@@ -6,9 +6,10 @@ import DeliveryDashboard from "@/src/components/delivery-dashboard/DeliveryDashb
 import FixedPageHeader from "@/src/components/fixed-page-header/FixedPageHeader";
 import DeliveryTable from "@/src/components/delivery-table/DeliveryTable";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "./home-entregador.styles";
+import AccountProfile from "@/src/components/account-profile/AccountProfile";
 
 export default function HomeEntregador() {
   const [activeTab, setActiveTab] = useState<HomeExternoTab>("home");
@@ -34,13 +35,7 @@ export default function HomeEntregador() {
       >
         {activeTab === "home" && <DeliveryDashboard />}
         {activeTab === "deliveries" && <DeliveryTable />}
-        {activeTab === "profile" && (
-          <View style={styles.card}>
-            <Text style={styles.cardText}>
-              As informações do seu perfil serão exibidas aqui.
-            </Text>
-          </View>
-        )}
+        {activeTab === "profile" && <AccountProfile />}
       </ScrollView>
       <HomeExternoNavBar activeTab={activeTab} onTabChange={setActiveTab} />
     </SafeAreaView>

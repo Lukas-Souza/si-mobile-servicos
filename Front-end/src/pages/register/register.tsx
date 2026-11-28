@@ -8,7 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Link, useRouter } from "expo-router";
+import { Link } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@/src/styles/theme";
 import { getErrorMessage } from "@/src/services/api/api-error";
@@ -19,11 +19,11 @@ import {
 } from "@/src/services/api/registration-service";
 import { styles } from "./register.styles";
 
-type RegistrationType = "secretary" | "courier" | "external";
+type RegistrationType = "secretary" | "courier";
 
 const registrationOptions: { value: RegistrationType; label: string }[] = [
   { value: "secretary", label: "Secretário" },
-  { value: "courier", label: "Entregador" }
+  { value: "courier", label: "Entregador" },
 ];
 
 function isValidEmail(email: string) {
@@ -31,35 +31,30 @@ function isValidEmail(email: string) {
 }
 
 export default function RegisterScreen() {
-  const router = useRouter();
   const [registrationType, setRegistrationType] =
     useState<RegistrationType>("secretary");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [carrierName, setCarrierName] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isRegistered, setIsRegistered] = useState(false);
 
-  const isExternal = registrationType === "external";
-
   const validate = () => {
-    if (!name.trim() || !email.trim() || !phone.trim()) {
-      return "Preencha nome, e-mail e telefone.";
+    if (name.trim().length < 2 || !email.trim()) {
+      return "Informe seu nome completo e e-mail.";
     }
     if (!isValidEmail(email.trim())) {
       return "Informe um e-mail válido.";
     }
-    if (isExternal && !carrierName.trim()) {
-      return "Informe o nome da transportadora.";
-    }
-    if (!isExternal && (!password || !passwordConfirmation)) {
+    if (!password || !passwordConfirmation) {
       return "Preencha a senha e a confirmação.";
     }
-    if (!isExternal && password !== passwordConfirmation) {
+    if (password.length < 8) {
+      return "A senha deve ter pelo menos 8 caracteres.";
+    }
+    if (password !== passwordConfirmation) {
       return "As senhas não conferem.";
     }
     return null;
@@ -83,7 +78,6 @@ export default function RegisterScreen() {
     const roleByType: Record<RegistrationType, RegistrationRole> = {
       secretary: "ATTENDANT",
       courier: "COURIER",
-      external: "EXTERNAL",
     };
 
     setIsSubmitting(true);
@@ -91,9 +85,8 @@ export default function RegisterScreen() {
       await registrationService.register({
         name: name.trim(),
         email: email.trim(),
-        phone: phone.trim(),
         role: roleByType[registrationType],
-        ...(isExternal ? { carrierName: carrierName.trim() } : { password }),
+        password,
       });
       setIsRegistered(true);
     } catch (registrationError) {
@@ -118,7 +111,7 @@ export default function RegisterScreen() {
             <Text style={styles.eyebrow}>Recife Express</Text>
             <Text style={styles.title}>Criar cadastro</Text>
             <Text style={styles.description}>
-              Preencha seus dados para solicitar o cadastro.
+              Cadastre uma conta de atendente ou entregador.
             </Text>
 
             <View style={styles.field}>
@@ -186,66 +179,33 @@ export default function RegisterScreen() {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>Telefone</Text>
+              <Text style={styles.label}>Senha</Text>
               <TextInput
-                accessibilityLabel="Telefone"
-                autoComplete="tel"
+                accessibilityLabel="Senha"
+                autoComplete="new-password"
                 editable={!isRegistered && !isSubmitting}
-                keyboardType="phone-pad"
-                onChangeText={setPhone}
-                placeholder="(00) 00000-0000"
+                onChangeText={setPassword}
+                placeholder="Mínimo de 8 caracteres"
                 placeholderTextColor={colors.muted}
-                value={phone}
+                secureTextEntry
+                value={password}
                 style={styles.input}
               />
             </View>
-
-            {isExternal ? (
-              <View style={styles.field}>
-                <Text style={styles.label}>Transportadora</Text>
-                <TextInput
-                  accessibilityLabel="Nome da transportadora"
-                  autoCapitalize="words"
-                  editable={!isRegistered && !isSubmitting}
-                  onChangeText={setCarrierName}
-                  placeholder="Nome da transportadora"
-                  placeholderTextColor={colors.muted}
-                  value={carrierName}
-                  style={styles.input}
-                />
-              </View>
-            ) : (
-              <>
-                <View style={styles.field}>
-                  <Text style={styles.label}>Senha</Text>
-                  <TextInput
-                    accessibilityLabel="Senha"
-                    autoComplete="new-password"
-                    editable={!isRegistered && !isSubmitting}
-                    onChangeText={setPassword}
-                    placeholder="Digite sua senha"
-                    placeholderTextColor={colors.muted}
-                    secureTextEntry
-                    value={password}
-                    style={styles.input}
-                  />
-                </View>
-                <View style={styles.field}>
-                  <Text style={styles.label}>Confirmar senha</Text>
-                  <TextInput
-                    accessibilityLabel="Confirmar senha"
-                    autoComplete="new-password"
-                    editable={!isRegistered && !isSubmitting}
-                    onChangeText={setPasswordConfirmation}
-                    placeholder="Digite a senha novamente"
-                    placeholderTextColor={colors.muted}
-                    secureTextEntry
-                    value={passwordConfirmation}
-                    style={styles.input}
-                  />
-                </View>
-              </>
-            )}
+            <View style={styles.field}>
+              <Text style={styles.label}>Confirmar senha</Text>
+              <TextInput
+                accessibilityLabel="Confirmar senha"
+                autoComplete="new-password"
+                editable={!isRegistered && !isSubmitting}
+                onChangeText={setPasswordConfirmation}
+                placeholder="Digite a senha novamente"
+                placeholderTextColor={colors.muted}
+                secureTextEntry
+                value={passwordConfirmation}
+                style={styles.input}
+              />
+            </View>
 
             {error && (
               <Text
@@ -257,10 +217,8 @@ export default function RegisterScreen() {
             )}
             {isRegistered && (
               <Text style={[styles.feedback, styles.success]}>
-                Cadastro enviado com sucesso.
-                {isExternal
-                  ? " Você pode continuar sem fazer login."
-                  : " Agora você pode entrar com seu e-mail e senha."}
+                Cadastro realizado com sucesso. Agora você pode entrar com seu
+                e-mail e senha.
               </Text>
             )}
 
@@ -281,32 +239,19 @@ export default function RegisterScreen() {
               </Pressable>
             )}
 
-            {isRegistered && isExternal ? (
+            <Link href="/login" asChild>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => router.replace("/home-externo")}
                 style={({ pressed }) => [
-                  styles.primaryButton,
+                  styles.secondaryButton,
                   pressed && styles.pressedButton,
                 ]}
               >
-                <Text style={styles.primaryButtonText}>
-                  Acessar área externa
+                <Text style={styles.secondaryButtonText}>
+                  {isRegistered ? "Voltar para o login" : "Cancelar"}
                 </Text>
               </Pressable>
-            ) : (
-              <Link href="/login" asChild>
-                <Pressable
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.secondaryButton,
-                    pressed && styles.pressedButton,
-                  ]}
-                >
-                  
-                </Pressable>
-              </Link>
-            )}
+            </Link>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

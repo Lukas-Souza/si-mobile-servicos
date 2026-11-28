@@ -1,81 +1,149 @@
 import { apiRequest } from "./api-client";
 import type {
-  ApiUser,
-  CreateDeliveryInput,
   CreateOrderInput,
-  CreateUserInput,
   Customer,
   CustomerInput,
   Delivery,
   DeliveryStatus,
   Order,
+  OrderStatus,
   Product,
   ProductInput,
-  OrderStatus,
-  StatusHistory,
-  UpdateUserInput,
+  Tracking,
 } from "./types";
 
-function createCrudService<Entity, CreateInput, UpdateInput>(resource: string) {
+function createCrudService<Entity, CreateInput, UpdateInput>(
+  resource: string,
+  envelope: string,
+) {
+  const unwrap = (response: Record<string, Entity>) => {
+    const entity = response?.[envelope];
+    if (entity === undefined || entity === null) {
+      throw new Error(`A resposta de ${resource} não corresponde ao contrato.`);
+    }
+    return entity;
+  };
   return {
-    list: () => apiRequest<Entity[]>(`/${resource}`),
-    get: (id: string) =>
-      apiRequest<Entity>(`/${resource}/${encodeURIComponent(id)}`),
-    create: (input: CreateInput) =>
-      apiRequest<Entity>(`/${resource}`, {
-        method: "POST",
-        body: JSON.stringify(input),
-      }),
-    update: (id: string, input: UpdateInput) =>
-      apiRequest<Entity>(`/${resource}/${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        body: JSON.stringify(input),
-      }),
+    list: async () => {
+      const response = await apiRequest<Record<string, Entity[]>>(
+        `/${resource}`,
+      );
+      const entities = response?.[envelope];
+      if (!Array.isArray(entities)) {
+        throw new Error(`A lista de ${resource} não corresponde ao contrato.`);
+      }
+      return entities;
+    },
+    get: async (id: string) => {
+      const response = await apiRequest<Record<string, Entity>>(
+        `/${resource}/${encodeURIComponent(id)}`,
+      );
+      return unwrap(response);
+    },
+    create: async (input: CreateInput) => {
+      const response = await apiRequest<Record<string, Entity>>(
+        `/${resource}`,
+        { method: "POST", body: JSON.stringify(input) },
+      );
+      return unwrap(response);
+    },
+    update: async (id: string, input: UpdateInput) => {
+      const response = await apiRequest<Record<string, Entity>>(
+        `/${resource}/${encodeURIComponent(id)}`,
+        { method: "PATCH", body: JSON.stringify(input) },
+      );
+      return unwrap(response);
+    },
   };
 }
-
-export const usersService = createCrudService<
-  ApiUser,
-  CreateUserInput,
-  UpdateUserInput
->("users");
 
 export const customersService = createCrudService<
   Customer,
   CustomerInput,
   Partial<CustomerInput>
->("customers");
+>("customers", "customer");
 
 export const productsService = createCrudService<
   Product,
   ProductInput,
   Partial<ProductInput>
->("products");
+>("products", "product");
 
 export const ordersService = {
-  ...createCrudService<Order, CreateOrderInput, Partial<CreateOrderInput>>(
-    "orders",
-  ),
-  updateStatus: (id: string, status: OrderStatus, note?: string) =>
-    apiRequest<void>(`/orders/${encodeURIComponent(id)}/status`, {
-      method: "PATCH",
-      body: JSON.stringify({ status, ...(note ? { note } : {}) }),
-    }),
-  statusHistory: (orderId: string) =>
-    apiRequest<StatusHistory[]>(
-      `/orders/${encodeURIComponent(orderId)}/status-history`,
-    ),
+  list: async () => {
+    const response = await apiRequest<{ orders: Order[] }>("/orders");
+    if (!Array.isArray(response?.orders)) {
+      throw new Error("A lista de pedidos não corresponde ao contrato.");
+    }
+    return response.orders;
+  },
+  get: async (id: string) => {
+    const response = await apiRequest<{ order: Order }>(
+      `/orders/${encodeURIComponent(id)}`,
+    );
+    return response.order;
+  },
+  create: async (input: CreateOrderInput) => {
+    const response = await apiRequest<{ order: Order }>("/orders", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    return response.order;
+  },
+  update: async (
+    id: string,
+    input: { notes?: string | null; status?: OrderStatus },
+  ) => {
+    const response = await apiRequest<{ order: Order }>(
+      `/orders/${encodeURIComponent(id)}`,
+      { method: "PATCH", body: JSON.stringify(input) },
+    );
+    return response.order;
+  },
+  createDelivery: async (orderId: string, courierId: string) => {
+    const response = await apiRequest<{ delivery: Delivery }>(
+      `/orders/${encodeURIComponent(orderId)}/delivery`,
+      { method: "POST", body: JSON.stringify({ courierId }) },
+    );
+    return response.delivery;
+  },
 };
 
 export const deliveriesService = {
-  ...createCrudService<
-    Delivery,
-    CreateDeliveryInput,
-    Partial<Pick<Delivery, "courierId">>
-  >("deliveries"),
-  updateStatus: (id: string, status: DeliveryStatus, note?: string) =>
-    apiRequest<void>(`/deliveries/${encodeURIComponent(id)}/status`, {
-      method: "PATCH",
-      body: JSON.stringify({ status, ...(note ? { note } : {}) }),
-    }),
+  list: async () => {
+    const response = await apiRequest<{ deliveries: Delivery[] }>(
+      "/deliveries",
+    );
+    if (!Array.isArray(response?.deliveries)) {
+      throw new Error("A lista de entregas não corresponde ao contrato.");
+    }
+    return response.deliveries;
+  },
+  updateStatus: async (
+    id: string,
+    status: DeliveryStatus,
+    failureNote?: string,
+  ) => {
+    const response = await apiRequest<{ delivery: Delivery }>(
+      `/deliveries/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          status,
+          ...(status === "FAILED" && failureNote ? { failureNote } : {}),
+        }),
+      },
+    );
+    return response.delivery;
+  },
+};
+
+export const trackingService = {
+  get: async (trackingCode: string) => {
+    const response = await apiRequest<{ tracking: Tracking }>(
+      `/public/tracking/${encodeURIComponent(trackingCode)}`,
+      { requiresAuth: false },
+    );
+    return response.tracking;
+  },
 };

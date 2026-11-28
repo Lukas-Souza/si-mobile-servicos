@@ -7,18 +7,43 @@ type ApiRequestOptions = Omit<RequestInit, "headers"> & {
   requiresAuth?: boolean;
 };
 
-function getErrorMessage(response: unknown, status: number) {
-  if (typeof response === "string" && response.trim()) {
-    return response;
-  }
+let unauthorizedHandler: (() => void) | null = null;
 
-  if (typeof response === "object" && response !== null) {
-    const body = response as Record<string, unknown>;
-    if (typeof body.message === "string") return body.message;
-    if (typeof body.error === "string") return body.error;
-  }
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
 
-  return `A API retornou um erro (HTTP ${status}).`;
+function getErrorDetails(response: unknown) {
+  if (typeof response !== "object" || response === null) return {};
+  const outer = response as Record<string, unknown>;
+  const error =
+    typeof outer.error === "object" && outer.error !== null
+      ? (outer.error as Record<string, unknown>)
+      : outer;
+  const details = Array.isArray(error.details)
+    ? error.details.flatMap((detail) => {
+        if (typeof detail !== "object" || detail === null) return [];
+        const value = detail as Record<string, unknown>;
+        return typeof value.message === "string"
+          ? [
+              {
+                field:
+                  typeof value.field === "string" ? value.field : undefined,
+                message: value.message,
+              },
+            ]
+          : [];
+      })
+    : [];
+  return {
+    message:
+      (typeof error.message === "string" && error.message) ||
+      (typeof outer.message === "string" && outer.message) ||
+      (typeof outer.error === "string" && outer.error) ||
+      undefined,
+    code: typeof error.code === "string" ? error.code : undefined,
+    details,
+  };
 }
 
 export async function apiRequest<T>(
@@ -39,31 +64,64 @@ export async function apiRequest<T>(
 
   if (requiresAuth) {
     const token = await tokenStorage.get();
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
+    if (!token) throw new Error("Faça login para continuar.");
+    headers.set("Authorization", `Bearer ${token}`);
   }
 
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     ...requestOptions,
     headers,
+    credentials: "omit",
   });
+  if (response.status === 204) return null as T;
+
   const responseText = await response.text();
+  if (response.ok && !responseText) {
+    throw new ApiError(
+      "A API retornou uma resposta vazia inesperada.",
+      response.status,
+      null,
+    );
+  }
   let responseBody: unknown;
 
   if (responseText) {
     try {
       responseBody = JSON.parse(responseText);
     } catch {
+      if (response.ok) {
+        throw new ApiError(
+          "Resposta inesperada do servidor.",
+          response.status,
+          responseText,
+        );
+      }
       responseBody = responseText;
     }
   }
 
   if (!response.ok) {
+    if (response.status === 401 && requiresAuth) {
+      try {
+        await tokenStorage.remove();
+      } finally {
+        unauthorizedHandler?.();
+      }
+    }
+    const errorDetails = getErrorDetails(responseBody);
     throw new ApiError(
-      getErrorMessage(responseBody, response.status),
+      errorDetails.message ??
+        (typeof responseBody === "string" && responseBody.trim()
+          ? responseBody.trim()
+          : undefined) ??
+        `A API retornou um erro (HTTP ${response.status}).`,
       response.status,
       responseBody,
+      errorDetails.code,
+      errorDetails.details,
+      response.headers.has("Retry-After")
+        ? Number(response.headers.get("Retry-After"))
+        : null,
     );
   }
 

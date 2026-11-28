@@ -1,21 +1,27 @@
 import { apiRequest } from "./api-client";
+import type { UserRole } from "./types";
 
-export type RegistrationRole = "ATTENDANT" | "COURIER" | "EXTERNAL";
+export type RegistrationRole = UserRole;
 
 export type RegistrationInput = {
   name: string;
   email: string;
-  phone: string;
-  role: RegistrationRole;
-  password?: string;
-  carrierName?: string;
+  password: string;
+  role: UserRole;
 };
 
 export const registrationService = {
-  register: (input: RegistrationInput) =>
-    apiRequest<void>("/auth/register", {
+  register: async (input: RegistrationInput) => {
+    const response = await apiRequest<{ user: unknown }>("/auth/signup", {
       method: "POST",
       body: JSON.stringify(input),
       requiresAuth: false,
-    }),
+    });
+    if (typeof response?.user !== "object" || response.user === null) {
+      throw new Error(
+        "A resposta de cadastro da API não corresponde ao contrato.",
+      );
+    }
+    return response.user;
+  },
 };

@@ -1,64 +1,76 @@
-# Integração do app com a API
+# Integração do app com a API Recife Express
 
 ## Configuração
 
-Copie `.env.example` para `.env.local`. Para continuar usando os dados locais,
-mantenha `EXPO_PUBLIC_DATA_MODE=demo`. Para consumir o backend, defina
-`EXPO_PUBLIC_DATA_MODE=api` e configure `EXPO_PUBLIC_API_URL` com a URL base
-acessível pelo dispositivo ou emulador. Em um aparelho físico, `localhost`
-aponta para o próprio aparelho, não para o computador que executa a API.
+O app usa por padrão `https://recife-express.onrender.com`, sem prefixo
+`/api` ou `/v1`, e inicia no modo API. Para apontar para outro servidor,
+defina `EXPO_PUBLIC_API_URL`. `EXPO_PUBLIC_DATA_MODE=demo` ativa os dados
+locais de demonstração.
 
-Variáveis `EXPO_PUBLIC_*` são incluídas no bundle do aplicativo. Use-as somente
-para configurações públicas, como a URL da API; nunca coloque chaves privadas
-ou segredos nelas.
+Variáveis `EXPO_PUBLIC_*` são incluídas no bundle do aplicativo. Use-as
+somente para configurações públicas; nunca inclua tokens de serviço ou
+segredos.
 
-Na tela de login, secretário e entregador autenticam pela API. A opção
-“Usuário Externo” abre a rota pública `/home-externo` sem solicitar credenciais.
-O botão de cadastro usa `POST /auth/register`, sem token, com nome, e-mail,
-telefone e perfil. Para secretário/entregador, também envia senha; para usuário
-externo, envia o nome da transportadora e não cria uma sessão.
+O cliente Expo nativo pode acessar diretamente a URL HTTPS. No Expo Web,
+requisições entre origens dependem de CORS habilitado no backend ou de um
+proxy reverso na origem do frontend; `no-cors` não é uma solução. Não há
+proxy de produção configurado neste projeto.
 
-## Contrato esperado pelo cliente
+## Autenticação e perfis
 
-O escopo do backend define as entidades e operações, mas não fixa os caminhos
-nem os formatos das respostas HTTP. O cliente usa os caminhos REST abaixo como
-convenção inicial; ajuste `resources-service.ts` e `auth-service.ts` quando o
-contrato OpenAPI do backend estiver disponível. O cadastro público e o perfil
-`EXTERNAL` não fazem parte do escopo atual do backend e precisam ser
-implementados nele para que o envio funcione.
+- Cadastro: `POST /auth/signup`, com `name`, `email`, `password` e perfil
+  `ATTENDANT` ou `COURIER`.
+- Login: `POST /auth/login`; o cliente guarda `accessToken` e envia
+  `Authorization: Bearer <token>` nas rotas protegidas.
+- Restaurar sessão e perfil: `GET /users/me`; atualizar: `PATCH /users/me`.
+- Logout: `POST /auth/logout`. Senhas têm pelo menos 8 caracteres; depois de
+  alterar a senha, o app encerra a sessão e pede novo login.
+- Não existe conta de cliente/usuário externo. A tela externa consulta
+  rastreamento sem autenticação.
 
-- `POST /auth/login`, corpo `{ "email": "...", "password": "..." }`, resposta
-  `{ "token": "...", "user": { "id", "name", "email", "role", "active" } }`.
-- `POST /auth/register`, cadastro público. O perfil é `ATTENDANT`, `COURIER`
-  ou `EXTERNAL`; este último também recebe `carrierName`.
-- `GET /auth/me`, resposta com o usuário autenticado.
-- `GET|POST /users`, `GET|PATCH /users/:id`.
-- `GET|POST /customers`, `GET|PATCH /customers/:id`.
-- `GET|POST /products`, `GET|PATCH /products/:id`.
-- `GET|POST /orders`, `GET|PATCH /orders/:id` e
-  `PATCH /orders/:id/status` e `GET /orders/:id/status-history`.
-- `GET|POST /deliveries`, `GET|PATCH /deliveries/:id` e
-  `PATCH /deliveries/:id/status`.
+Tokens são armazenados no SecureStore em iOS/Android e somente em memória no
+navegador. A API não tem refresh token; respostas 401 limpam a sessão local.
 
-Desativar usuários, clientes e produtos deve ser feito via
-`PATCH /:resource/:id` com `{ "active": false }`. As listas são esperadas como
-arrays JSON diretos. Erros podem retornar uma
-mensagem em `message` ou `error`. O cliente adiciona o token como
-`Authorization: Bearer <token>` e interpreta respostas HTTP não-2xx como erros.
+## Fluxos disponíveis
 
-Status de entrega da API são convertidos para os rótulos existentes na tela:
-`ASSIGNED`, `OUT_FOR_DELIVERY`, `DELIVERED` e `FAILED`. A falha exige uma
-observação. O SecureStore guarda o token em iOS/Android; no navegador ele fica
-somente em memória e é perdido ao recarregar a página.
+### Atendente
 
-## Limite da tela de secretaria
+- Consulta e cria destinatários por `/customers`. Nome, telefone, rua,
+  número, bairro e cidade são obrigatórios; complemento e referência são
+  opcionais.
+- Consulta e cria produtos por `/products`. O nome e o preço são informados
+  no app; descrição é opcional.
+- Cria pedidos em `POST /orders` com destinatário, produto(s), quantidade(s)
+  e observações opcionais. O app usa o total calculado pela API.
+- Atualiza situações usando `PATCH /orders/:orderId`; somente as transições
+  permitidas pelo backend são oferecidas.
+- Prepara/libera a entrega e a atribui por
+  `POST /orders/:orderId/delivery`. A API não possui listagem de entregadores:
+  o atendente precisa informar o UUID de uma conta de entregador ativa,
+  fornecido pela equipe do backend.
+- Lista pedidos e entregas próprias do atendente.
 
-A tela atual trabalha com “lotes”, entidade que não existe no escopo do backend.
-No modo API, esses dados de demonstração ficam vazios e a criação de lotes é
-desabilitada para não indicar que uma gravação local foi persistida no servidor.
-Quando a tela for alinhada ao fluxo de pedidos e entregas, ela poderá usar os
-serviços tipados já disponíveis.
+### Entregador
 
-A busca pública na tela externa consulta os lotes compartilhados em memória no
-modo de demonstração. Para disponibilizá-la no modo API, o backend precisa
-definir uma entidade ou código de rastreio e um endpoint público de consulta.
+- Consulta apenas as entregas atribuídas à própria conta em `/deliveries`.
+- A tela permite os avanços aceitos pela API: atribuída para em rota e em
+  rota para entregue; falhas exigem uma observação.
+
+### Rastreamento público
+
+- Consulta `GET /public/tracking/:trackingCode` sem token.
+- O código é `delivery.trackingCode`, não o ID do pedido nem o da entrega.
+- Exibe somente o estado e o histórico públicos. Não consulta informações
+  privadas de endereço ou destinatário.
+- Respeita a janela de espera indicada por `Retry-After` em respostas 429.
+
+## Erros e respostas
+
+As listas e os registros são retornados em envelopes (`customers`,
+`products`, `orders`, `deliveries`; operações individuais usam `customer`,
+`product`, `order` ou `delivery`). O cliente trata respostas 204 sem tentar
+decodificar JSON. Erros HTTP e de conexão são exibidos na tela para permitir
+correção ou nova tentativa.
+
+O modo de demonstração conserva os fluxos locais antigos, inclusive lotes.
+Lotes não fazem parte do contrato da API e não são enviados ao servidor.

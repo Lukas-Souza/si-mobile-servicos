@@ -9,6 +9,7 @@ import {
 } from "react";
 import { ApiError, getErrorMessage } from "@/src/services/api/api-error";
 import { authService } from "@/src/services/api/auth-service";
+import { setUnauthorizedHandler } from "@/src/services/api/api-client";
 import { DATA_MODE } from "@/src/services/api/config";
 import { tokenStorage } from "@/src/services/api/token-storage";
 import type { ApiUser, UserRole } from "@/src/services/api/types";
@@ -24,6 +25,11 @@ type AuthContextValue = {
     allowedRoles: UserRole[],
   ) => Promise<ApiUser>;
   logout: () => Promise<void>;
+  updateProfile: (input: {
+    name?: string;
+    email?: string;
+    password?: string;
+  }) => Promise<ApiUser>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -35,6 +41,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      setSessionError("Sua sessão expirou. Entre novamente.");
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
 
   useEffect(() => {
     if (DATA_MODE !== "api") return;
@@ -87,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           );
         }
 
-        await tokenStorage.set(response.token);
+        await tokenStorage.set(response.accessToken);
         setUser(response.user);
         return response.user;
       } finally {
@@ -98,9 +112,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    if (DATA_MODE === "api" && user) {
+      await authService.logout();
+    }
     await tokenStorage.remove();
     setUser(null);
-  }, []);
+    setSessionError(null);
+  }, [user]);
+
+  const updateProfile = useCallback(
+    async (input: { name?: string; email?: string; password?: string }) => {
+      const updatedUser = await authService.updateCurrentUser(input);
+      if (input.password) {
+        await tokenStorage.remove();
+        setUser(null);
+      } else {
+        setUser(updatedUser);
+      }
+      return updatedUser;
+    },
+    [],
+  );
 
   const value = useMemo(
     () => ({
@@ -110,8 +142,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionError,
       login,
       logout,
+      updateProfile,
     }),
-    [user, isRestoringSession, isSigningIn, sessionError, login, logout],
+    [
+      user,
+      isRestoringSession,
+      isSigningIn,
+      sessionError,
+      login,
+      logout,
+      updateProfile,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

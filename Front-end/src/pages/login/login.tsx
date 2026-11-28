@@ -60,7 +60,7 @@ export default function LoginScreen() {
       await login(
         email.trim(),
         password,
-        accessType === "courier" ? ["COURIER"] : ["ADMIN", "ATTENDANT"],
+        accessType === "courier" ? ["COURIER"] : ["ATTENDANT"],
       );
     } catch (loginError) {
       setError(getErrorMessage(loginError));
@@ -189,26 +189,21 @@ export default function LoginScreen() {
                       styles.disabledButton,
                   ]}
                 >
-
                   <Text style={styles.primaryButtonText}>
                     {isSigningIn ? "Entrando..." : "Entrar"}
                   </Text>
-
                 </Pressable>
-                  <Text style={styles.textCard}>Ou</Text>
-            <Link href="/register" asChild>
-              <Pressable
-                accessibilityRole="button"
-                style={
-                  styles.outlineButton}
-              >
-                <Text style={styles.outlineButtonText}>Cadastre-se</Text>
-              </Pressable>
-            </Link>
-
+                <Text style={styles.textCard}>Ou</Text>
+                <Link href="/register" asChild>
+                  <Pressable
+                    accessibilityRole="button"
+                    style={styles.outlineButton}
+                  >
+                    <Text style={styles.outlineButtonText}>Cadastre-se</Text>
+                  </Pressable>
+                </Link>
               </>
             )}
-
 
             {DATA_MODE === "demo" && accessType !== "external" && (
               <View style={styles.testLinks}>
@@ -269,9 +264,9 @@ const styles = StyleSheet.create({
     flex: 1,
     width: "100%",
   },
-  textCard:{
+  textCard: {
     margin: 10,
-    textAlign: 'center',
+    textAlign: "center",
   },
   contentContainer: {
     width: "100%",

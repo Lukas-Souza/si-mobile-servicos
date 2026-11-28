@@ -1,8 +1,10 @@
 import { apiRequest } from "./api-client";
 import type { ApiUser, UserRole } from "./types";
 
-type LoginResponse = {
-  token: string;
+export type LoginResponse = {
+  accessToken: string;
+  tokenType: "Bearer";
+  expiresAt: string;
   user: ApiUser;
 };
 
@@ -10,7 +12,7 @@ function isApiUser(value: unknown): value is ApiUser {
   if (typeof value !== "object" || value === null) return false;
 
   const user = value as Record<string, unknown>;
-  const roles: UserRole[] = ["ADMIN", "ATTENDANT", "COURIER"];
+  const roles: UserRole[] = ["ATTENDANT", "COURIER"];
 
   return (
     typeof user.id === "string" &&
@@ -29,28 +31,55 @@ export const authService = {
       requiresAuth: false,
     });
 
-    if (
-      typeof response !== "object" ||
-      response === null ||
-      typeof (response as Record<string, unknown>).token !== "string" ||
-      !isApiUser((response as Record<string, unknown>).user)
-    ) {
+    if (typeof response !== "object" || response === null) {
       throw new Error(
-        "A resposta de login da API não corresponde ao contrato esperado.",
+        "A resposta de login da API não corresponde ao contrato.",
       );
     }
 
-    return response as LoginResponse;
+    const data = response as Record<string, unknown>;
+    if (
+      typeof data.accessToken !== "string" ||
+      data.tokenType !== "Bearer" ||
+      typeof data.expiresAt !== "string" ||
+      !isApiUser(data.user)
+    ) {
+      throw new Error(
+        "A resposta de login da API não corresponde ao contrato.",
+      );
+    }
+
+    return data as LoginResponse;
   },
 
   async currentUser(): Promise<ApiUser> {
-    const response = await apiRequest<unknown>("/auth/me");
-    if (!isApiUser(response)) {
+    const response = await apiRequest<{ user: unknown }>("/users/me");
+    if (!isApiUser(response?.user)) {
       throw new Error(
-        "A resposta de usuário da API não corresponde ao contrato esperado.",
+        "A resposta de usuário da API não corresponde ao contrato.",
       );
     }
 
-    return response;
+    return response.user;
   },
+
+  async updateCurrentUser(input: {
+    name?: string;
+    email?: string;
+    password?: string;
+  }): Promise<ApiUser> {
+    const response = await apiRequest<{ user: unknown }>("/users/me", {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    });
+    if (!isApiUser(response?.user)) {
+      throw new Error(
+        "A resposta de usuário da API não corresponde ao contrato.",
+      );
+    }
+
+    return response.user;
+  },
+
+  logout: () => apiRequest<null>("/auth/logout", { method: "POST" }),
 };

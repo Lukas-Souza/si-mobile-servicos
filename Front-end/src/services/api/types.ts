@@ -1,4 +1,4 @@
-export type UserRole = "ADMIN" | "ATTENDANT" | "COURIER";
+export type UserRole = "ATTENDANT" | "COURIER";
 
 export type ApiUser = {
   id: string;
@@ -39,7 +39,7 @@ export type Product = {
   id: string;
   name: string;
   description: string | null;
-  price: number;
+  price: string;
   active: boolean;
 };
 
@@ -55,9 +55,11 @@ export type OrderStatus =
 
 export type OrderItem = {
   id: string;
+  orderId: string;
   productId: string;
   quantity: number;
-  unitPrice: number;
+  unitPrice: string;
+  subtotal: string;
 };
 
 export type Order = {
@@ -67,7 +69,10 @@ export type Order = {
   status: OrderStatus;
   notes: string | null;
   createdAt: string;
+  updatedAt: string;
   items: OrderItem[];
+  history: StatusHistory[];
+  total: string;
 };
 
 export type CreateOrderInput = {
@@ -93,13 +98,16 @@ export type AddressSnapshot = {
 
 export type Delivery = {
   id: string;
+  trackingCode: string;
   orderId: string;
-  courierId: string | null;
+  courierId: string;
   addressSnapshot: AddressSnapshot;
   status: DeliveryStatus;
   assignedAt: string;
   deliveredAt: string | null;
-  courier?: Pick<ApiUser, "id" | "name"> | null;
+  failureNote: string | null;
+  orderStatus: OrderStatus;
+  history: StatusHistory[];
 };
 
 export type CreateDeliveryInput = {
@@ -110,8 +118,18 @@ export type CreateDeliveryInput = {
 export type StatusHistory = {
   id: string;
   orderId: string;
+  deliveryId: string | null;
   changedById: string;
-  status: string;
+  orderStatus: OrderStatus | null;
+  deliveryStatus: DeliveryStatus | null;
   note: string | null;
   changedAt: string;
+};
+
+export type Tracking = {
+  trackingCode: string;
+  status: DeliveryStatus;
+  createdAt: string;
+  deliveredAt: string | null;
+  history: { status: DeliveryStatus; changedAt: string }[];
 };

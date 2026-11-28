@@ -143,11 +143,22 @@ export function DashboardDataProvider({ children }: { children: ReactNode }) {
         }
 
         try {
-          await deliveriesService.updateStatus(
+          const updatedDelivery = await deliveriesService.updateStatus(
             id,
             toApiDeliveryStatus(status),
             note,
           );
+          setDeliveryState((current) => ({
+            ownerId: user.id,
+            items: current.items.map((delivery) =>
+              delivery.id === id
+                ? {
+                    ...delivery,
+                    status: toDashboardDelivery(updatedDelivery).status,
+                  }
+                : delivery,
+            ),
+          }));
           setDeliveryRequest({
             ownerId: user.id,
             loading: false,
@@ -163,12 +174,14 @@ export function DashboardDataProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      setDeliveryState((current) => ({
-        ownerId: DATA_MODE === "api" ? (user?.id ?? null) : current.ownerId,
-        items: current.items.map((delivery) =>
-          delivery.id === id ? { ...delivery, status } : delivery,
-        ),
-      }));
+      if (DATA_MODE === "demo") {
+        setDeliveryState((current) => ({
+          ownerId: current.ownerId,
+          items: current.items.map((delivery) =>
+            delivery.id === id ? { ...delivery, status } : delivery,
+          ),
+        }));
+      }
     },
     [user],
   );
