@@ -23,8 +23,7 @@ type RegistrationType = "secretary" | "courier" | "external";
 
 const registrationOptions: { value: RegistrationType; label: string }[] = [
   { value: "secretary", label: "Secretário" },
-  { value: "courier", label: "Entregador" },
-  { value: "external", label: "Usuário Externo" },
+  { value: "courier", label: "Entregador" }
 ];
 
 function isValidEmail(email: string) {
@@ -304,9 +303,7 @@ export default function RegisterScreen() {
                     pressed && styles.pressedButton,
                   ]}
                 >
-                  <Text style={styles.secondaryButtonText}>
-                    {isRegistered ? "Voltar para entrar" : "Voltar"}
-                  </Text>
+                  
                 </Pressable>
               </Link>
             )}

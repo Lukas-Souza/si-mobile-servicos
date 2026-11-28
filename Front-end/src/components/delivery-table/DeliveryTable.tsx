@@ -215,13 +215,15 @@ export default function DeliveryTable() {
       </View>
 
       <View>
+         <View style={styles.card}>
+            <Text style={styles.cardTitle}>Resultado</Text>
+         
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator
           style={styles.tableScroll}
         >
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Resultado</Text>
+          <View >
             <View style={[styles.row, styles.headerRow]}>
               <Text style={[styles.headerCell, styles.idCell]}>Código</Text>
               <Text style={[styles.headerCell, styles.destinationCell]}>
@@ -246,11 +248,15 @@ export default function DeliveryTable() {
             )}
           </View>
         </ScrollView>
-        <View style={styles.pagination}>
-          <Text style={styles.resultCount}>
+
+          </View>
+        <View style={styles.card}>
+          
+
+          <View style={styles.paginationControls}>
+<Text style={styles.resultCount}>
             {filteredDeliveries.length} entrega(s) encontrada(s)
           </Text>
-          <View style={styles.paginationControls}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Página anterior"
@@ -278,9 +284,10 @@ export default function DeliveryTable() {
             >
               <Text style={styles.pageButtonText}>Próxima</Text>
             </Pressable>
+          </View >
           </View>
         </View>
-      </View>
+
 
       <View style={styles.statusActionRow}>
         <Text style={styles.selectionHint}>

@@ -189,28 +189,26 @@ export default function LoginScreen() {
                       styles.disabledButton,
                   ]}
                 >
+
                   <Text style={styles.primaryButtonText}>
                     {isSigningIn ? "Entrando..." : "Entrar"}
                   </Text>
+
                 </Pressable>
-
-                <Text style={styles.signUpNote}>
-                  Acesso restrito a usuários cadastrados pelo administrador.
-                </Text>
-              </>
-            )}
-
+                  <Text style={styles.textCard}>Ou</Text>
             <Link href="/register" asChild>
               <Pressable
                 accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.outlineButton,
-                  pressed && styles.outlineButtonPressed,
-                ]}
+                style={
+                  styles.outlineButton}
               >
                 <Text style={styles.outlineButtonText}>Cadastre-se</Text>
               </Pressable>
             </Link>
+
+              </>
+            )}
+
 
             {DATA_MODE === "demo" && accessType !== "external" && (
               <View style={styles.testLinks}>
@@ -270,6 +268,10 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     width: "100%",
+  },
+  textCard:{
+    margin: 10,
+    textAlign: 'center',
   },
   contentContainer: {
     width: "100%",
@@ -385,10 +387,10 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.primary,
     borderRadius: 6,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
   },
   outlineButtonPressed: {
     backgroundColor: "#e7f1ff",

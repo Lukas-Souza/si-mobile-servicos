@@ -3,6 +3,7 @@ import { colors } from "@/src/styles/theme";
 
 export const styles = StyleSheet.create({
   card: {
+    marginTop: 10,
     padding: 20,
     borderWidth: 1,
     borderColor: colors.border,
