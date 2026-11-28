@@ -16,10 +16,15 @@ export const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: colors.background,
   },
+  scrollView: {
+    flex: 1,
+  },
   content: {
     flexGrow: 1,
     width: "100%",
     padding: 24,
+    height: 1100
+
   },
   heading: {
     marginBottom: 24,

@@ -7,10 +7,14 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.background,
     width: "100%",
   },
+  scrollView: {
+    flex: 1,
+  },
   content: {
     flexGrow: 1,
     width: "100%",
     padding: 24,
+    height: 1100
   },
   heading: {
     marginBottom: 24,

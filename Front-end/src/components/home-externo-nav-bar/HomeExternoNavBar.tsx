@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import { styles } from "./NavBar.styles";
+import { styles } from "./styles";
 
 export type HomeExternoTab = "home" | "deliveries" | "profile";
 
@@ -10,7 +10,7 @@ type HomeExternoNavBarProps = {
 
 const tabs: { id: HomeExternoTab; label: string }[] = [
   { id: "home", label: "Início" },
-  { id: "deliveries", label: "Entregas" },
+  { id: "deliveries", label: "Entrega" },
   { id: "profile", label: "Perfil" },
 ];
 
